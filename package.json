@@ -1,0 +1,23 @@
+{
+  "name": "pi-loop-breaker",
+  "version": "0.1.0",
+  "description": "Pi extension that aborts repeated failing tool loops",
+  "type": "module",
+  "license": "MIT",
+  "pi": {
+    "extensions": ["./extensions"]
+  },
+  "scripts": {
+    "test": "pnpm exec tsx test/test-loop-breaker-core.ts && pnpm exec tsx test/test-extension-wiring.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0"
+  },
+  "peerDependencies": {
+    "@mariozechner/pi-coding-agent": "*"
+  },
+  "files": [
+    "extensions/",
+    "README.md"
+  ]
+}
