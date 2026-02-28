@@ -19,6 +19,10 @@ This is especially useful when using weaker/dumber models that are more prone to
   - emits an error notification
   - calls `ctx.shutdown()`
   - blocks subsequent tool calls while shutdown is pending
+- Before either shutdown threshold is reached, it can emit a steer warning once per repeated-signature streak at `W` repetitions (`RESEARCH_RPC_REPEAT_TOOL_WARN_ONLY_THRESHOLD`, default `3`):
+  - emits a warning notification
+  - injects a steer message into the agent stream:
+    - `[Warning] Potential tool loop detected. Stop for a second and try something else or the next X will terminate this run.`
 
 ## Load
 

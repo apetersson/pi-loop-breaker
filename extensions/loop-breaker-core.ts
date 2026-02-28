@@ -17,15 +17,19 @@ export type SuccessSample = {
 export type LoopBreakerUpdate =
   | {
       engagedNow: false;
+      warnNow: boolean;
       mode: 'none';
       toolSignature: string;
       count: number;
+      remainingBeforeEngage: number | null;
     }
   | {
       engagedNow: true;
+      warnNow: false;
       mode: 'failure' | 'success';
       toolSignature: string;
       count: number;
+      remainingBeforeEngage: 0;
     };
 
 export function getToolSignature(toolName: string, input: unknown): string {
@@ -59,15 +63,19 @@ export function getErrorSignature(content: unknown): string {
 export class LoopBreakerState {
   private readonly failureThreshold: number;
   private readonly successThreshold: number;
+  private readonly warnOnlyThreshold: number;
   private lastFailureSignature: string | null = null;
   private repeatedFailureCount = 0;
+  private lastWarnedFailureSignature: string | null = null;
   private lastSuccessSignature: string | null = null;
   private repeatedSuccessCount = 0;
+  private lastWarnedSuccessSignature: string | null = null;
   private engaged = false;
 
-  constructor(failureThreshold: number, successThreshold: number) {
+  constructor(failureThreshold: number, successThreshold: number, warnOnlyThreshold: number) {
     this.failureThreshold = failureThreshold;
     this.successThreshold = successThreshold;
+    this.warnOnlyThreshold = warnOnlyThreshold;
   }
 
   isEnabled(): boolean {
@@ -88,10 +96,12 @@ export class LoopBreakerState {
     } else {
       this.lastSuccessSignature = toolSignature;
       this.repeatedSuccessCount = 1;
+      this.lastWarnedSuccessSignature = null;
     }
 
     this.lastFailureSignature = null;
     this.repeatedFailureCount = 0;
+    this.lastWarnedFailureSignature = null;
 
     if (
       !this.engaged &&
@@ -102,17 +112,39 @@ export class LoopBreakerState {
       this.engaged = true;
       return {
         engagedNow: true,
+        warnNow: false,
         mode: 'success',
         toolSignature,
-        count: this.repeatedSuccessCount
+        count: this.repeatedSuccessCount,
+        remainingBeforeEngage: 0
       };
     }
 
+    const shouldWarn =
+      !this.engaged &&
+      Number.isFinite(this.warnOnlyThreshold) &&
+      this.warnOnlyThreshold > 0 &&
+      this.repeatedSuccessCount >= this.warnOnlyThreshold &&
+      this.lastWarnedSuccessSignature !== toolSignature &&
+      (!Number.isFinite(this.successThreshold) ||
+        this.successThreshold <= 0 ||
+        this.repeatedSuccessCount < this.successThreshold);
+    if (shouldWarn) {
+      this.lastWarnedSuccessSignature = toolSignature;
+    }
+
+    const remainingBeforeEngage =
+      Number.isFinite(this.successThreshold) && this.successThreshold > 0
+        ? Math.max(this.successThreshold - this.repeatedSuccessCount, 0)
+        : null;
+
     return {
       engagedNow: false,
+      warnNow: shouldWarn,
       mode: 'none',
       toolSignature,
-      count: this.repeatedSuccessCount
+      count: this.repeatedSuccessCount,
+      remainingBeforeEngage
     };
   }
 
@@ -129,6 +161,7 @@ export class LoopBreakerState {
     } else {
       this.lastFailureSignature = combinedSignature;
       this.repeatedFailureCount = 1;
+      this.lastWarnedFailureSignature = null;
     }
 
     if (
@@ -140,17 +173,39 @@ export class LoopBreakerState {
       this.engaged = true;
       return {
         engagedNow: true,
+        warnNow: false,
         mode: 'failure',
         toolSignature,
-        count: this.repeatedFailureCount
+        count: this.repeatedFailureCount,
+        remainingBeforeEngage: 0
       };
     }
 
+    const shouldWarn =
+      !this.engaged &&
+      Number.isFinite(this.warnOnlyThreshold) &&
+      this.warnOnlyThreshold > 0 &&
+      this.repeatedFailureCount >= this.warnOnlyThreshold &&
+      this.lastWarnedFailureSignature !== combinedSignature &&
+      (!Number.isFinite(this.failureThreshold) ||
+        this.failureThreshold <= 0 ||
+        this.repeatedFailureCount < this.failureThreshold);
+    if (shouldWarn) {
+      this.lastWarnedFailureSignature = combinedSignature;
+    }
+
+    const remainingBeforeEngage =
+      Number.isFinite(this.failureThreshold) && this.failureThreshold > 0
+        ? Math.max(this.failureThreshold - this.repeatedFailureCount, 0)
+        : null;
+
     return {
       engagedNow: false,
+      warnNow: shouldWarn,
       mode: 'none',
       toolSignature,
-      count: this.repeatedFailureCount
+      count: this.repeatedFailureCount,
+      remainingBeforeEngage
     };
   }
 }

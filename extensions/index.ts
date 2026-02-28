@@ -10,11 +10,31 @@ export default function loopBreakerExtension(pi: ExtensionAPI) {
     process.env.RESEARCH_RPC_REPEAT_TOOL_SUCCESS_THRESHOLD || '10',
     10
   );
-  const state = new LoopBreakerState(failureThreshold, successThreshold);
+  const warnOnlyThreshold = Number.parseInt(
+    process.env.RESEARCH_RPC_REPEAT_TOOL_WARN_ONLY_THRESHOLD || '3',
+    10
+  );
+  const state = new LoopBreakerState(failureThreshold, successThreshold, warnOnlyThreshold);
 
   if (!state.isEnabled()) {
     return;
   }
+
+  const emitWarning = (message: string, ctx: Parameters<Parameters<ExtensionAPI['on']>[1]>[1]) => {
+    console.warn(`[loop-breaker] ${message}`);
+    if (ctx.hasUI) {
+      ctx.ui.notify(message, 'warning');
+    }
+    try {
+      pi.sendUserMessage(message, { deliverAs: 'steer' });
+    } catch (error) {
+      console.warn(
+        `[loop-breaker] Failed to inject warning into stream: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
+  };
 
   pi.on('tool_result', async (event, ctx) => {
     if (state.isEngaged()) {
@@ -26,6 +46,14 @@ export default function loopBreakerExtension(pi: ExtensionAPI) {
         toolName: event.toolName,
         input: event.input
       });
+      if (update.warnNow) {
+        const remaining = update.remainingBeforeEngage;
+        const warning =
+          remaining !== null
+            ? `[Warning] Potential tool loop detected. Stop for a second and try something else or the next ${remaining} will terminate this run.`
+            : `[Warning] Potential tool loop detected. Stop for a second and try something else.`;
+        emitWarning(warning, ctx);
+      }
       if (!update.engagedNow) {
         return;
       }
@@ -45,6 +73,15 @@ export default function loopBreakerExtension(pi: ExtensionAPI) {
       input: event.input,
       content: event.content
     });
+
+    if (update.warnNow) {
+      const remaining = update.remainingBeforeEngage;
+      const warning =
+        remaining !== null
+          ? `[Warning] Potential tool loop detected. Stop for a second and try something else or the next ${remaining} will terminate this run.`
+          : `[Warning] Potential tool loop detected. Stop for a second and try something else.`;
+      emitWarning(warning, ctx);
+    }
 
     if (!update.engagedNow) {
       return;

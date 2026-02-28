@@ -29,7 +29,7 @@ assert(getErrorSignature([]) === 'tool_error', 'empty content fallback');
 
 section('State transitions');
 {
-  const state = new LoopBreakerState(3, 10);
+  const state = new LoopBreakerState(3, 10, 2);
   assert(state.isEnabled(), 'state enabled for threshold > 0');
 
   let update = state.recordFailure({
@@ -38,6 +38,7 @@ section('State transitions');
     content: [{ type: 'text', text: 'timeout\ntrace' }]
   });
   assert(!update.engagedNow && update.count === 1, 'first failure does not engage');
+  assert(!update.warnNow, 'first failure does not warn');
 
   update = state.recordFailure({
     toolName: 'bash',
@@ -45,6 +46,7 @@ section('State transitions');
     content: [{ type: 'text', text: 'timeout\ntrace' }]
   });
   assert(!update.engagedNow && update.count === 2, 'second matching failure increments count');
+  assert(update.warnNow, 'warn threshold emits warning before engagement');
 
   update = state.recordFailure({
     toolName: 'bash',
@@ -60,7 +62,7 @@ section('State transitions');
 
 section('Counter reset on changed signature');
 {
-  const state = new LoopBreakerState(3, 10);
+  const state = new LoopBreakerState(3, 10, 2);
 
   state.recordFailure({
     toolName: 'bash',
@@ -79,13 +81,15 @@ section('Counter reset on changed signature');
 
 section('Success threshold engages breaker');
 {
-  const state = new LoopBreakerState(4, 3);
+  const state = new LoopBreakerState(4, 3, 2);
 
   let update = state.recordSuccess({ toolName: 'bash', input: { command: 'echo TEST' } });
   assert(!update.engagedNow && update.count === 1, 'first success does not engage');
+  assert(!update.warnNow, 'first success does not warn');
 
   update = state.recordSuccess({ toolName: 'bash', input: { command: 'echo TEST' } });
   assert(!update.engagedNow && update.count === 2, 'second matching success increments count');
+  assert(update.warnNow, 'warn threshold emits warning for repeated success');
 
   update = state.recordSuccess({ toolName: 'bash', input: { command: 'echo TEST' } });
   assert(update.engagedNow, 'success threshold engages breaker');
