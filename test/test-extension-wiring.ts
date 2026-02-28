@@ -30,9 +30,9 @@ const pi = {
   }
 };
 
-process.env.RESEARCH_RPC_REPEAT_TOOL_FAIL_THRESHOLD = '3';
-process.env.RESEARCH_RPC_REPEAT_TOOL_SUCCESS_THRESHOLD = '10';
-process.env.RESEARCH_RPC_REPEAT_TOOL_WARN_ONLY_THRESHOLD = '2';
+process.env.REPEAT_TOOL_FAIL_THRESHOLD = '3';
+process.env.REPEAT_TOOL_SUCCESS_THRESHOLD = '10';
+process.env.REPEAT_TOOL_WARN_ONLY_THRESHOLD = '2';
 loopBreakerExtension(pi as any);
 
 assert(Array.isArray(handlers.tool_result) && handlers.tool_result.length > 0, 'registers tool_result handler');
@@ -115,9 +115,9 @@ const pi2 = {
   }
 };
 
-process.env.RESEARCH_RPC_REPEAT_TOOL_FAIL_THRESHOLD = '99';
-process.env.RESEARCH_RPC_REPEAT_TOOL_SUCCESS_THRESHOLD = '3';
-process.env.RESEARCH_RPC_REPEAT_TOOL_WARN_ONLY_THRESHOLD = '2';
+process.env.REPEAT_TOOL_FAIL_THRESHOLD = '99';
+process.env.REPEAT_TOOL_SUCCESS_THRESHOLD = '3';
+process.env.REPEAT_TOOL_WARN_ONLY_THRESHOLD = '2';
 loopBreakerExtension(pi2 as any);
 
 const ctx2 = {

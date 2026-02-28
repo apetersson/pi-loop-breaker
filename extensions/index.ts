@@ -3,15 +3,15 @@ import { LoopBreakerState } from './loop-breaker-core.ts';
 
 export default function loopBreakerExtension(pi: ExtensionAPI) {
   const failureThreshold = Number.parseInt(
-    process.env.RESEARCH_RPC_REPEAT_TOOL_FAIL_THRESHOLD || '4',
+    process.env.REPEAT_TOOL_FAIL_THRESHOLD || '4',
     10
   );
   const successThreshold = Number.parseInt(
-    process.env.RESEARCH_RPC_REPEAT_TOOL_SUCCESS_THRESHOLD || '10',
+    process.env.REPEAT_TOOL_SUCCESS_THRESHOLD || '10',
     10
   );
   const warnOnlyThreshold = Number.parseInt(
-    process.env.RESEARCH_RPC_REPEAT_TOOL_WARN_ONLY_THRESHOLD || '3',
+    process.env.REPEAT_TOOL_WARN_ONLY_THRESHOLD || '3',
     10
   );
   const state = new LoopBreakerState(failureThreshold, successThreshold, warnOnlyThreshold);
